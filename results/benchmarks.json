@@ -1,0 +1,372 @@
+{
+    "fields.MagneticField.time_magnetic_field": {
+        "code": "class MagneticField:\n    def time_magnetic_field(self, c):\n        emg3d.get_magnetic_field(c['model'], c['efield'])\n\nclass _Fields:\n    def setup_cache(self):\n        grid, model = grid_and_model(KERNEL)\n        rng = np.random.default_rng(42)\n        data = (rng.standard_normal(grid.n_edges) +\n                1j*rng.standard_normal(grid.n_edges))\n        efield = emg3d.Field(grid, data, frequency=FREQUENCY)\n        return {'grid': grid, 'model': model, 'efield': efield,\n                'coords': receiver_coordinates(1000),\n                'sources': {k: v() for k, v in SOURCES.items()}}",
+        "min_run_count": 2,
+        "name": "fields.MagneticField.time_magnetic_field",
+        "number": 0,
+        "param_names": [],
+        "params": [],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "fields:37",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "fields.Receiver.time_receiver": {
+        "code": "class Receiver:\n    def time_receiver(self, c, method):\n        opts = {'method': method} if HAS_RECEIVER_METHOD else {}\n        emg3d.fields.get_receiver(c['efield'], c['coords'], **opts)\n\nclass _Fields:\n    def setup_cache(self):\n        grid, model = grid_and_model(KERNEL)\n        rng = np.random.default_rng(42)\n        data = (rng.standard_normal(grid.n_edges) +\n                1j*rng.standard_normal(grid.n_edges))\n        efield = emg3d.Field(grid, data, frequency=FREQUENCY)\n        return {'grid': grid, 'model': model, 'efield': efield,\n                'coords': receiver_coordinates(1000),\n                'sources': {k: v() for k, v in SOURCES.items()}}",
+        "min_run_count": 2,
+        "name": "fields.Receiver.time_receiver",
+        "number": 0,
+        "param_names": [
+            "method"
+        ],
+        "params": [
+            [
+                "'linear'",
+                "'cubic'"
+            ]
+        ],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "fields:37",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "fields.SourceField.time_source_field": {
+        "code": "class SourceField:\n    def time_source_field(self, c, source):\n        emg3d.fields.get_source_field(c['grid'], c['sources'][source],\n                                      FREQUENCY)\n\nclass _Fields:\n    def setup_cache(self):\n        grid, model = grid_and_model(KERNEL)\n        rng = np.random.default_rng(42)\n        data = (rng.standard_normal(grid.n_edges) +\n                1j*rng.standard_normal(grid.n_edges))\n        efield = emg3d.Field(grid, data, frequency=FREQUENCY)\n        return {'grid': grid, 'model': model, 'efield': efield,\n                'coords': receiver_coordinates(1000),\n                'sources': {k: v() for k, v in SOURCES.items()}}",
+        "min_run_count": 2,
+        "name": "fields.SourceField.time_source_field",
+        "number": 0,
+        "param_names": [
+            "source"
+        ],
+        "params": [
+            [
+                "'dipole'",
+                "'finite'",
+                "'wire'",
+                "'magnetic'"
+            ]
+        ],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "fields:37",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "memory.MemorySimulation.track_compute": {
+        "code": "class MemorySimulation:\n    def track_compute(self):\n        \"\"\"Simulation: forward fields and responses (all sources).\"\"\"\n        sim = simulation()\n    \n        def work():\n            sim.clean('computed')\n            sim.compute()\n    \n        return traced_peak(work)",
+        "name": "memory.MemorySimulation.track_compute",
+        "param_names": [],
+        "params": [],
+        "type": "track",
+        "unit": "bytes",
+        "version": "2.0"
+    },
+    "memory.MemorySimulation.track_gradient": {
+        "code": "class MemorySimulation:\n    def track_gradient(self):\n        \"\"\"Simulation: gradient (back-propagation and assembly).\"\"\"\n        sim = simulation()\n        compute_observed(sim)\n        _ = sim.misfit\n    \n        def work():\n            reset_gradient(sim)\n            _ = sim.gradient\n    \n        return traced_peak(work)",
+        "name": "memory.MemorySimulation.track_gradient",
+        "param_names": [],
+        "params": [],
+        "type": "track",
+        "unit": "bytes",
+        "version": "2.0"
+    },
+    "memory.MemorySolve.track_solve": {
+        "code": "class MemorySolve:\n    def track_solve(self):\n        \"\"\"Default solve on the 24^3 grid.\"\"\"\n        grid, model = grid_and_model(SOLVE)\n        sfield = source_field(grid)\n        return traced_peak(lambda: emg3d.solve(model, sfield, verb=0))",
+        "name": "memory.MemorySolve.track_solve",
+        "param_names": [],
+        "params": [],
+        "type": "track",
+        "unit": "bytes",
+        "version": "2.0"
+    },
+    "meshes.ConstructMesh.time_construct_mesh": {
+        "code": "class ConstructMesh:\n    def time_construct_mesh(self):\n        emg3d.construct_mesh(\n                frequency=1.0, properties=[0.3, 1, 1, 1, 1, 1, 0.3],\n                center=(0, 0, 50),\n                domain=([-5000, 5000], [-3000, 3000], [-3000, 1000]),\n                min_width_limits=[20, 200], lambda_from_center=True,\n                **({'center_on_edge': True} if HAS_CENTER_ON_EDGE else {}))",
+        "min_run_count": 2,
+        "name": "meshes.ConstructMesh.time_construct_mesh",
+        "number": 0,
+        "param_names": [],
+        "params": [],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "models.InterpolateAdjoint.time_interpolate_adjoint": {
+        "code": "class InterpolateAdjoint:\n    def time_interpolate_adjoint(self, c):\n        grid, ngrid, values, out = c\n        emg3d.maps._interp_volume_average_adj(out, grid, values, ngrid)\n\n    def setup_cache(self):\n        grid, _ = grid_and_model(KERNEL)\n        ngrid = stretched_grid(KERNEL, 95.0, 47.0, DISTANCE - 300)\n        rng = np.random.default_rng(42)\n        values = rng.standard_normal((3, *ngrid.shape_cells))\n        out = np.zeros((3, *grid.shape_cells))\n        return grid, ngrid, values, out",
+        "min_run_count": 2,
+        "name": "models.InterpolateAdjoint.time_interpolate_adjoint",
+        "number": 0,
+        "param_names": [],
+        "params": [],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "models:54",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "models.InterpolateToGrid.time_interpolate_to_grid": {
+        "code": "class InterpolateToGrid:\n    def time_interpolate_to_grid(self, c, method):\n        model, grid = c\n        model.interpolate_to_grid(grid, method=method)\n\nclass _Grids:\n    def setup_cache(self):\n        grid, model = grid_and_model(KERNEL)\n        return model, stretched_grid(KERNEL, 95.0, 47.0, DISTANCE - 300)",
+        "min_run_count": 2,
+        "name": "models.InterpolateToGrid.time_interpolate_to_grid",
+        "number": 0,
+        "param_names": [
+            "method"
+        ],
+        "params": [
+            [
+                "'volume'",
+                "'linear'",
+                "'cubic'"
+            ]
+        ],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "models:22",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "simulations.AdjointSource.time_adjoint_source": {
+        "code": "class AdjointSource:\n    def time_adjoint_source(self, sim):\n        sim._get_rfield(*sim._srcfreq[0])\n\n    def setup_cache(self):\n        _, model = grid_and_model(KERNEL)\n        sources = emg3d.surveys.txrx_coordinates_to_dict(\n                emg3d.TxElectricDipole, (0, 0, 50, 0, 0))\n        receivers = emg3d.surveys.txrx_coordinates_to_dict(\n                emg3d.RxElectricPoint, receiver_coordinates(200))\n        survey = emg3d.Survey(sources, receivers, (FREQUENCY, ),\n                              noise_floor=1e-15, relative_error=0.05)\n        inp = {'survey': survey, 'model': model, 'max_workers': 1,\n               'gridding': 'same', 'solver_opts': {'verb': 0}}\n        if HAS_RECEIVER_INTERPOLATION:\n            inp['receiver_interpolation'] = 'linear'\n        sim = emg3d.Simulation(**inp)\n    \n        rng = np.random.default_rng(42)\n        shape = sim.data.observed.shape\n        data = 1e-12*(rng.standard_normal(shape) +\n                      1j*rng.standard_normal(shape))\n        sim.data['synthetic'] = sim.data.observed.copy(data=data)\n        sim.data['residual'] = sim.data.observed.copy(data=0.1*data)\n        sim.data['weights'] = sim.data.observed.copy(\n                data=np.ones(shape, dtype=float))\n        return sim",
+        "min_run_count": 2,
+        "name": "simulations.AdjointSource.time_adjoint_source",
+        "number": 0,
+        "param_names": [],
+        "params": [],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "simulations:131",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "simulations.GradientAssembly.time_gradient_assembly": {
+        "code": "class GradientAssembly:\n    def time_gradient_assembly(self, sims):\n        _assemble_gradient(sims['iso'])\n\nclass _Simulation:\n    def setup_cache(self):\n        sims = {}\n        for anisotropy in ['iso', 'tri']:\n            sim = simulation(anisotropy)\n            compute_observed(sim)\n            _ = sim.misfit  # residual and weights\n            if anisotropy == 'iso' or HAS_TRIAXIAL_GRADIENT:\n                _ = sim.gradient  # back-propagated fields\n            sims[anisotropy] = sim\n        return sims",
+        "min_run_count": 2,
+        "name": "simulations.GradientAssembly.time_gradient_assembly",
+        "number": 0,
+        "param_names": [],
+        "params": [],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "simulations:45",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "simulations.GradientAssemblyTriaxial.time_gradient_assembly": {
+        "code": "class GradientAssemblyTriaxial:\n    def time_gradient_assembly(self, sims):\n        _assemble_gradient(sims['tri'])\n\nclass _Simulation:\n    def setup_cache(self):\n        sims = {}\n        for anisotropy in ['iso', 'tri']:\n            sim = simulation(anisotropy)\n            compute_observed(sim)\n            _ = sim.misfit  # residual and weights\n            if anisotropy == 'iso' or HAS_TRIAXIAL_GRADIENT:\n                _ = sim.gradient  # back-propagated fields\n            sims[anisotropy] = sim\n        return sims",
+        "min_run_count": 2,
+        "name": "simulations.GradientAssemblyTriaxial.time_gradient_assembly",
+        "number": 0,
+        "param_names": [],
+        "params": [],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "simulations:45",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "simulations.SimulationGradient.time_gradient": {
+        "code": "class SimulationGradient:\n    def time_gradient(self, sims):\n        _ = self.sim.gradient\n\n    def setup(self, sims):\n        self.sim = sims['iso']\n        reset_gradient(self.sim)\n\nclass _Simulation:\n    def setup_cache(self):\n        sims = {}\n        for anisotropy in ['iso', 'tri']:\n            sim = simulation(anisotropy)\n            compute_observed(sim)\n            _ = sim.misfit  # residual and weights\n            if anisotropy == 'iso' or HAS_TRIAXIAL_GRADIENT:\n                _ = sim.gradient  # back-propagated fields\n            sims[anisotropy] = sim\n        return sims",
+        "min_run_count": 2,
+        "name": "simulations.SimulationGradient.time_gradient",
+        "number": 1,
+        "param_names": [],
+        "params": [],
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "simulations:45",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "simulations.SimulationJvec.time_jvec": {
+        "code": "class SimulationJvec:\n    def time_jvec(self, sims):\n        self.sim.jvec(self.vector)\n\n    def setup(self, sims):\n        if not HAS_JVEC:\n            raise NotImplementedError\n        self.sim = sims['iso']\n        self.vector = np.ones(self.sim.model.shape)\n\nclass _Simulation:\n    def setup_cache(self):\n        sims = {}\n        for anisotropy in ['iso', 'tri']:\n            sim = simulation(anisotropy)\n            compute_observed(sim)\n            _ = sim.misfit  # residual and weights\n            if anisotropy == 'iso' or HAS_TRIAXIAL_GRADIENT:\n                _ = sim.gradient  # back-propagated fields\n            sims[anisotropy] = sim\n        return sims",
+        "min_run_count": 2,
+        "name": "simulations.SimulationJvec.time_jvec",
+        "number": 1,
+        "param_names": [],
+        "params": [],
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "simulations:45",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "solver.Residual.time_residual": {
+        "code": "class Residual:\n    def time_residual(self, c):\n        emg3d.solver.residual(c['vmodel'], c['sfield'], c['efield'])\n\nclass _Kernels:\n    def setup_cache(self):\n        return _kernel_cache()",
+        "min_run_count": 2,
+        "name": "solver.Residual.time_residual",
+        "number": 0,
+        "param_names": [],
+        "params": [],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "solver:17",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "solver.RestrictionProlongation.time_prolongation": {
+        "code": "class RestrictionProlongation:\n    def time_prolongation(self, c, sc_dir):\n        emg3d.solver.prolongation(c['efield'], c['cefields'][sc_dir], sc_dir)\n\nclass _Kernels:\n    def setup_cache(self):\n        return _kernel_cache()",
+        "min_run_count": 2,
+        "name": "solver.RestrictionProlongation.time_prolongation",
+        "number": 0,
+        "param_names": [
+            "sc_dir"
+        ],
+        "params": [
+            [
+                "0",
+                "1"
+            ]
+        ],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "solver:17",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "solver.RestrictionProlongation.time_restriction": {
+        "code": "class RestrictionProlongation:\n    def time_restriction(self, c, sc_dir):\n        emg3d.solver.restriction(c['vmodel'], c['sfield'], c['residual'],\n                                 sc_dir)\n\nclass _Kernels:\n    def setup_cache(self):\n        return _kernel_cache()",
+        "min_run_count": 2,
+        "name": "solver.RestrictionProlongation.time_restriction",
+        "number": 0,
+        "param_names": [
+            "sc_dir"
+        ],
+        "params": [
+            [
+                "0",
+                "1"
+            ]
+        ],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "solver:17",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "solver.Smoothing.time_smoothing": {
+        "code": "class Smoothing:\n    def time_smoothing(self, c, lr_dir):\n        emg3d.solver.smoothing(c['vmodel'], c['sfield'], c['efield'], 1,\n                               lr_dir)\n\nclass _Kernels:\n    def setup_cache(self):\n        return _kernel_cache()",
+        "min_run_count": 2,
+        "name": "solver.Smoothing.time_smoothing",
+        "number": 0,
+        "param_names": [
+            "lr_dir"
+        ],
+        "params": [
+            [
+                "0",
+                "1",
+                "2",
+                "3"
+            ]
+        ],
+        "repeat": 0,
+        "rounds": 2,
+        "sample_time": 0.01,
+        "setup_cache_key": "solver:17",
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "solver.Solve.time_solve": {
+        "code": "class Solve:\n    def time_solve(self, case):\n        emg3d.solve(self.model, self.sfield, **self.opts)\n\n    def setup(self, case):\n        self.model, self.sfield, self.opts = _solve_inputs(case)",
+        "min_run_count": 2,
+        "name": "solver.Solve.time_solve",
+        "number": 1,
+        "param_names": [
+            "case"
+        ],
+        "params": [
+            [
+                "'mg'",
+                "'bicgstab'",
+                "'default'"
+            ]
+        ],
+        "rounds": 2,
+        "sample_time": 0.01,
+        "type": "time",
+        "unit": "seconds",
+        "version": "2.0",
+        "warmup_time": -1
+    },
+    "solver.SolveIterations.track_it_mg": {
+        "code": "class SolveIterations:\n    def track_it_mg(self, iterations, case):\n        return iterations[case][0]\n\n    def setup_cache(self):\n        out = {}\n        for case in SOLVER_CASES:\n            model, sfield, opts = _solve_inputs(case)\n            _, info = emg3d.solve(model, sfield, return_info=True, **opts)\n            out[case] = (info['it_mg'], info['it_ssl'])\n        return out",
+        "name": "solver.SolveIterations.track_it_mg",
+        "param_names": [
+            "case"
+        ],
+        "params": [
+            [
+                "'mg'",
+                "'bicgstab'",
+                "'default'"
+            ]
+        ],
+        "setup_cache_key": "solver:112",
+        "type": "track",
+        "unit": "iterations",
+        "version": "2.0"
+    },
+    "solver.SolveIterations.track_it_ssl": {
+        "code": "class SolveIterations:\n    def track_it_ssl(self, iterations, case):\n        return iterations[case][1]\n\n    def setup_cache(self):\n        out = {}\n        for case in SOLVER_CASES:\n            model, sfield, opts = _solve_inputs(case)\n            _, info = emg3d.solve(model, sfield, return_info=True, **opts)\n            out[case] = (info['it_mg'], info['it_ssl'])\n        return out",
+        "name": "solver.SolveIterations.track_it_ssl",
+        "param_names": [
+            "case"
+        ],
+        "params": [
+            [
+                "'mg'",
+                "'bicgstab'",
+                "'default'"
+            ]
+        ],
+        "setup_cache_key": "solver:112",
+        "type": "track",
+        "unit": "iterations",
+        "version": "2.0"
+    },
+    "version": 2
+}
