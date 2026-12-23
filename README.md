@@ -9,5 +9,4 @@ The benchmarks themselves are hosted in the
 - `results/`: results of the current suite (from emg3d v1.0.0).
 - `suite-v1/`: results of the first suite (2019-2021, all commits up to
   September 2021; tag `suite-v1` in emg3d-asv). The rendered version is on
-  [emsig.xyz/emg3d-bench](https://emsig.xyz/emg3d-bench) (branch `gh-pages`
-  of this repo).
+  [emsig.xyz/emg3d-asv/v1](https://emsig.xyz/emg3d-asv/v1/).
